@@ -703,28 +703,31 @@ try {
 
   .node-top {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
 
   .node-title {
     display: flex;
-    align-items: baseline;
-    gap: 8px;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
   }
 
   .node-title h3 {
     margin: 0;
     font-size: 17px;
     font-weight: 700;
+    white-space: nowrap;
   }
 
   .zone-code {
     font-family: var(--font-mono);
     font-size: 11.5px;
     color: var(--text-muted);
+    white-space: nowrap;
   }
 
   .node-state {
@@ -733,8 +736,10 @@ try {
     gap: 5px;
     font-size: 11.5px;
     font-weight: 600;
-    padding: 2px 9px;
+    padding: 3px 9px;
     border-radius: 99px;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .node-state.main {
