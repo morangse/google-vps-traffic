@@ -1,1 +1,35 @@
-{"freeTierGiB":200,"month":"2026-11","snapshots":[{"date":"2026-11-29","hongkong":0.0,"singapore":0.0,"taiwan":4.99,"time":"19:30"}],"updatedAt":"2026-11-29T19:30:00+08:00"}
+{
+  "freeTierGiB": 200,
+  "month": "2026-11",
+  "snapshots": [
+    {
+      "date": "2026-11-29",
+      "hongkong": 0.0,
+      "singapore": 0.0,
+      "taiwan": 4.99,
+      "time": "19:30"
+    },
+    {
+      "date": "2026-11-29",
+      "time": "20:08",
+      "taiwan": 5.29,
+      "hongkong": 0.0,
+      "singapore": 0.0
+    },
+    {
+      "date": "2026-11-29",
+      "time": "20:10",
+      "taiwan": 5.29,
+      "hongkong": 0.0,
+      "singapore": 0.0
+    },
+    {
+      "date": "2026-11-29",
+      "time": "20:13",
+      "taiwan": 5.29,
+      "hongkong": 0.0,
+      "singapore": 0.0
+    }
+  ],
+  "updatedAt": "2026-11-29T20:13:45+08:00"
+}
