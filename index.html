@@ -3,113 +3,1501 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>VPN 流量监督</title>
+<meta name="color-scheme" content="light dark">
+<script>
+try {
+  document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("color-scheme") ?? "light dark";
+} catch {}
+</script>
+<title>Google VPS · 流量观测台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { color-scheme: light dark; }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #f4f6f8; color: #1a1a1a; line-height: 1.5; }
-  @media (prefers-color-scheme: dark) { body { background: #121417; color: #e8e8e8; } }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 28px 18px 40px; }
-  h1 { font-size: 24px; margin-bottom: 4px; }
-  .sub { color: #666; font-size: 14px; margin-bottom: 22px; }
-  @media (prefers-color-scheme: dark) { .sub { color: #999; } }
-  .card { background: #fff; border: 1px solid #e3e6ea; border-radius: 14px; padding: 20px; margin-bottom: 16px; }
-  @media (prefers-color-scheme: dark) { .card { background: #1c1f24; border-color: #2c3036; } }
-  .total-num { font-size: 40px; font-weight: 700; }
-  .total-num small { font-size: 16px; color: #666; font-weight: 400; }
-  .bar { height: 12px; background: #e8ebee; border-radius: 99px; overflow: hidden; margin: 12px 0 8px; }
-  @media (prefers-color-scheme: dark) { .bar { background: #2c3036; } }
-  .bar > div { height: 100%; background: #2f81f7; border-radius: 99px; transition: width .4s; }
-  .meta { display: flex; justify-content: space-between; font-size: 14px; color: #555; flex-wrap: wrap; gap: 4px 12px; }
-  @media (prefers-color-scheme: dark) { .meta { color: #aaa; } }
-  .nodes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-  @media (max-width: 560px) { .nodes { grid-template-columns: 1fr; } }
-  .node { background: #fff; border: 1px solid #e3e6ea; border-radius: 14px; padding: 16px; }
-  @media (prefers-color-scheme: dark) { .node { background: #1c1f24; border-color: #2c3036; } }
-  .node h3 { font-size: 16px; margin-bottom: 2px; }
-  .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; margin-bottom: 8px; }
-  .tag.main { background: #ddf4ff; color: #0969da; }
-  .tag.standby { background: #f0f0f0; color: #666; }
-  @media (prefers-color-scheme: dark) { .tag.main { background: #12283d; color: #79c0ff; } .tag.standby { background: #2c3036; color: #aaa; } }
-  .node .num { font-size: 26px; font-weight: 700; }
-  .node .share { font-size: 13px; color: #666; }
-  @media (prefers-color-scheme: dark) { .node .share { color: #999; } }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid #eceff1; }
-  @media (prefers-color-scheme: dark) { th, td { border-color: #2c3036; } }
-  th:first-child, td:first-child { text-align: left; }
-  th { color: #666; font-weight: 600; }
-  @media (prefers-color-scheme: dark) { th { color: #999; } }
-  .foot { font-size: 13px; color: #888; margin-top: 8px; }
-  .err { color: #c00; }
+  :root {
+    color-scheme: light dark;
+
+    /* Raw light & dark color tokens */
+    --bg-canvas-light: #f5f4f0;
+    --bg-canvas-dark: #090b0e;
+    --bg-surface-light: #ffffff;
+    --bg-surface-dark: #11151b;
+    --bg-elevated-light: #eceae3;
+    --bg-elevated-dark: #171d26;
+    --bg-subtle-light: #f9f8f5;
+    --bg-subtle-dark: #0d1015;
+
+    --border-light: #dfddd6;
+    --border-dark: #222933;
+    --border-strong-light: #c8c5bc;
+    --border-strong-dark: #303a48;
+
+    --text-primary-light: #16181a;
+    --text-primary-dark: #edf2f7;
+    --text-secondary-light: #4e545c;
+    --text-secondary-dark: #9ba5b4;
+    --text-muted-light: #69707a;
+    --text-muted-dark: #8892a0;
+
+    --tw-light: #0b8a5b;
+    --tw-dark: #2ee59d;
+    --hk-light: #b4690e;
+    --hk-dark: #f5a623;
+    --sg-light: #0369a1;
+    --sg-dark: #38bdf8;
+    --warn-light: #c81e1e;
+    --warn-dark: #ff5c5c;
+
+    --tw-soft-light: rgba(11, 138, 91, 0.11);
+    --tw-soft-dark: rgba(46, 229, 157, 0.14);
+    --hk-soft-light: rgba(180, 105, 14, 0.11);
+    --hk-soft-dark: rgba(245, 166, 35, 0.14);
+    --sg-soft-light: rgba(3, 105, 161, 0.11);
+    --sg-soft-dark: rgba(56, 189, 248, 0.14);
+    --warn-soft-light: rgba(200, 30, 30, 0.11);
+    --warn-soft-dark: rgba(255, 92, 92, 0.15);
+
+    --grid-dot-light: rgba(22, 24, 26, 0.06);
+    --grid-dot-dark: rgba(237, 242, 247, 0.045);
+    --glow-light: rgba(11, 138, 91, 0.07);
+    --glow-dark: rgba(46, 229, 157, 0.09);
+
+    --scrollbar-track-light: #eceae3;
+    --scrollbar-track-dark: #11151b;
+    --scrollbar-thumb-light: #8a8f98;
+    --scrollbar-thumb-dark: #4b5563;
+
+    /* Semantic tokens (light fallback) */
+    --bg-canvas: var(--bg-canvas-light);
+    --bg-surface: var(--bg-surface-light);
+    --bg-elevated: var(--bg-elevated-light);
+    --bg-subtle: var(--bg-subtle-light);
+    --border: var(--border-light);
+    --border-strong: var(--border-strong-light);
+    --text-primary: var(--text-primary-light);
+    --text-secondary: var(--text-secondary-light);
+    --text-muted: var(--text-muted-light);
+    --tw: var(--tw-light);
+    --hk: var(--hk-light);
+    --sg: var(--sg-light);
+    --warn: var(--warn-light);
+    --tw-soft: var(--tw-soft-light);
+    --hk-soft: var(--hk-soft-light);
+    --sg-soft: var(--sg-soft-light);
+    --warn-soft: var(--warn-soft-light);
+    --grid-dot: var(--grid-dot-light);
+    --glow: var(--glow-light);
+    --scrollbar-track: var(--scrollbar-track-light);
+    --scrollbar-thumb: var(--scrollbar-thumb-light);
+
+    --font-display: "Newsreader", "Noto Serif SC", Georgia, serif;
+    --font-sans: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -12px rgba(0, 0, 0, 0.08);
+    --shadow-tooltip: 0 10px 28px rgba(0, 0, 0, 0.22);
+
+    &:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+    &:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      --bg-canvas: var(--bg-canvas-dark);
+      --bg-surface: var(--bg-surface-dark);
+      --bg-elevated: var(--bg-elevated-dark);
+      --bg-subtle: var(--bg-subtle-dark);
+      --border: var(--border-dark);
+      --border-strong: var(--border-strong-dark);
+      --text-primary: var(--text-primary-dark);
+      --text-secondary: var(--text-secondary-dark);
+      --text-muted: var(--text-muted-dark);
+      --tw: var(--tw-dark);
+      --hk: var(--hk-dark);
+      --sg: var(--sg-dark);
+      --warn: var(--warn-dark);
+      --tw-soft: var(--tw-soft-dark);
+      --hk-soft: var(--hk-soft-dark);
+      --sg-soft: var(--sg-soft-dark);
+      --warn-soft: var(--warn-soft-dark);
+      --grid-dot: var(--grid-dot-dark);
+      --glow: var(--glow-dark);
+      --scrollbar-track: var(--scrollbar-track-dark);
+      --scrollbar-thumb: var(--scrollbar-thumb-dark);
+    }
+
+    @supports (color: light-dark(white, black)) {
+      --bg-canvas: light-dark(var(--bg-canvas-light), var(--bg-canvas-dark));
+      --bg-surface: light-dark(var(--bg-surface-light), var(--bg-surface-dark));
+      --bg-elevated: light-dark(var(--bg-elevated-light), var(--bg-elevated-dark));
+      --bg-subtle: light-dark(var(--bg-subtle-light), var(--bg-subtle-dark));
+      --border: light-dark(var(--border-light), var(--border-dark));
+      --border-strong: light-dark(var(--border-strong-light), var(--border-strong-dark));
+      --text-primary: light-dark(var(--text-primary-light), var(--text-primary-dark));
+      --text-secondary: light-dark(var(--text-secondary-light), var(--text-secondary-dark));
+      --text-muted: light-dark(var(--text-muted-light), var(--text-muted-dark));
+      --tw: light-dark(var(--tw-light), var(--tw-dark));
+      --hk: light-dark(var(--hk-light), var(--hk-dark));
+      --sg: light-dark(var(--sg-light), var(--sg-dark));
+      --warn: light-dark(var(--warn-light), var(--warn-dark));
+      --tw-soft: light-dark(var(--tw-soft-light), var(--tw-soft-dark));
+      --hk-soft: light-dark(var(--hk-soft-light), var(--hk-soft-dark));
+      --sg-soft: light-dark(var(--sg-soft-light), var(--sg-soft-dark));
+      --warn-soft: light-dark(var(--warn-soft-light), var(--warn-soft-dark));
+      --grid-dot: light-dark(var(--grid-dot-light), var(--grid-dot-dark));
+      --glow: light-dark(var(--glow-light), var(--glow-dark));
+      --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+      --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+    }
+
+    accent-color: var(--tw);
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  /* Legacy scrollbar fallback for browsers without scrollbar-color */
+  @supports not (scrollbar-color: auto) {
+    .table-wrapper {
+      scrollbar-width: auto;
+    }
+    .table-wrapper::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    .table-wrapper::-webkit-scrollbar-track {
+      background: var(--scrollbar-track);
+    }
+    .table-wrapper::-webkit-scrollbar-thumb {
+      background: var(--scrollbar-thumb);
+      border-radius: 99px;
+    }
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    background-image:
+      radial-gradient(ellipse 80% 420px at 50% -120px, var(--glow), transparent 70%),
+      radial-gradient(var(--grid-dot) 1px, transparent 1px);
+    background-size: 100% 100%, 24px 24px;
+    color: var(--text-primary);
+    line-height: 1.55;
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .shell {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: clamp(20px, 4vw, 38px) clamp(14px, 3vw, 24px) 52px;
+  }
+
+  /* Entrance animation */
+  @keyframes riseIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .reveal {
+    animation: riseIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .delay-1 { animation-delay: 0.05s; }
+  .delay-2 { animation-delay: 0.11s; }
+  .delay-3 { animation-delay: 0.17s; }
+  .delay-4 { animation-delay: 0.23s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal {
+      animation: none;
+    }
+    .pulse-dot::after {
+      animation: none;
+    }
+  }
+
+  /* Masthead */
+  .masthead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 22px;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    margin-bottom: 6px;
+  }
+
+  .pulse-dot {
+    position: relative;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tw);
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .pulse-dot::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: 50%;
+    border: 1.5px solid var(--tw);
+    opacity: 0.55;
+    animation: pulseRing 2.2s ease-out infinite;
+  }
+
+  @keyframes pulseRing {
+    0% { transform: scale(0.8); opacity: 0.7; }
+    80%, 100% { transform: scale(2.1); opacity: 0; }
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.65rem, 3.2vw, 2.25rem);
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    margin: 0;
+  }
+
+  .masthead-sub {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .pill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 99px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+
+  .btn {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 99px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.15s ease;
+  }
+
+  .btn:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-elevated);
+  }
+
+  .btn:active {
+    transform: scale(0.98);
+  }
+
+  .btn:focus-visible, .seg-btn:focus-visible, .table-wrapper:focus-visible {
+    outline: 2px solid var(--tw);
+    outline-offset: 2px;
+  }
+
+  .btn.spinning svg {
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Theme toggle state visibility (works without JS-only classes) */
+  .theme-opt-light { display: none; }
+  .theme-opt-dark { display: inline-flex; align-items: center; gap: 6px; }
+
+  @media (prefers-color-scheme: dark) {
+    .theme-opt-light { display: inline-flex; align-items: center; gap: 6px; }
+    .theme-opt-dark { display: none; }
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-light {
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-dark {
+    display: none;
+  }
+
+  :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-opt-light {
+    display: none;
+  }
+  :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-opt-dark {
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: clamp(18px, 2.5vw, 24px);
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Hero Command Deck */
+  .deck {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 840px) {
+    .deck {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .card-kicker {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.02em;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--tw-soft);
+    color: var(--tw);
+  }
+
+  .status-pill.mid {
+    background: var(--hk-soft);
+    color: var(--hk);
+  }
+
+  .status-pill.high {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+
+  .hero-value {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .hero-num {
+    font-family: var(--font-mono);
+    font-size: clamp(2.1rem, 4.5vw, 3rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+
+  .hero-cap {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: var(--text-muted);
+  }
+
+  /* Multi-segment stacked bar */
+  .gauge-wrap {
+    margin: 18px 0 14px;
+  }
+
+  .gauge-track {
+    height: 14px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+    display: flex;
+    gap: 1px;
+  }
+
+  .gauge-seg {
+    height: 100%;
+    transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .gauge-seg.tw { background: var(--tw); }
+  .gauge-seg.hk { background: var(--hk); }
+  .gauge-seg.sg { background: var(--sg); }
+
+  .gauge-ticks {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .legend-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .legend-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  /* KPI 2x2 Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  @media (max-width: 440px) {
+    .kpi-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .kpi {
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 15px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .kpi-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .kpi-val {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .kpi-sub {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .mini-bar {
+    height: 5px;
+    border-radius: 99px;
+    background: var(--bg-elevated);
+    overflow: hidden;
+    margin-top: 2px;
+  }
+
+  .mini-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: var(--tw);
+  }
+
+  /* Chart Card */
+  .chart-card {
+    margin-bottom: 16px;
+  }
+
+  .chart-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    padding: 3px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+  }
+
+  .seg-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: 99px;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+  }
+
+  .seg-btn[aria-pressed="true"] {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+
+  .chart-stage {
+    position: relative;
+    width: 100%;
+  }
+
+  .chart-svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    overflow: visible;
+  }
+
+  .chart-readout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 9px 12px;
+    margin-top: 8px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+
+  /* Nodes Grid */
+  .nodes {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 780px) {
+    .nodes {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .node-card {
+    position: relative;
+    overflow: hidden;
+    padding-top: 22px;
+  }
+
+  .node-card::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: 0;
+    height: 3px;
+    background: var(--node-accent, var(--tw));
+  }
+
+  .node-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .node-title {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .node-title h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .zone-code {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  .node-state {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 99px;
+  }
+
+  .node-state.main {
+    background: var(--tw-soft);
+    color: var(--tw);
+  }
+
+  .node-state.standby {
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+  }
+
+  .node-val-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .node-num {
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+
+  .delta-chip {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+  }
+
+  .node-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-top: 8px;
+  }
+
+  /* Responsive History Table (per modern-web-guidance/responsive-table) */
+  .ledger-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .ledger-head h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .table-wrapper {
+    overflow: auto;
+    max-inline-size: 100%;
+    max-block-size: min(460px, 65vh);
+    container-type: inline-size;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13.5px;
+    --label-1: "时间";
+    --label-2: "台湾 (GiB)";
+    --label-3: "香港 (GiB)";
+    --label-4: "新加坡 (GiB)";
+    --label-5: "较前次增量";
+    --label-6: "合计 (GiB)";
+  }
+
+  caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  thead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+  }
+
+  th, td {
+    padding: 10px 14px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  thead th {
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+
+  thead th:first-child,
+  tbody th {
+    text-align: left;
+  }
+
+  tbody th {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background: var(--bg-surface);
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+
+  tbody td {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+  }
+
+  tbody td.col-total {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+
+  tbody tr:hover th,
+  tbody tr:hover td {
+    background: var(--bg-subtle);
+  }
+
+  tbody tr:last-child th,
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  @container (width < 580px) {
+    .table-wrapper {
+      border: 0;
+      background: transparent;
+      max-block-size: none;
+    }
+
+    table, thead, tbody, tr, th, td {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tbody tr {
+      margin-block-end: 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      overflow: hidden;
+    }
+
+    tbody th {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      padding: 9px 14px;
+    }
+
+    tbody td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: right;
+      padding: 8px 14px;
+      white-space: normal;
+    }
+
+    tbody td:nth-child(2)::before { content: var(--label-2); color: var(--text-muted); font-family: var(--font-sans); font-size: 12.5px; }
+    tbody td:nth-child(3)::before { content: var(--label-3); color: var(--text-muted); font-family: var(--font-sans); font-size: 12.5px; }
+    tbody td:nth-child(4)::before { content: var(--label-4); color: var(--text-muted); font-family: var(--font-sans); font-size: 12.5px; }
+    tbody td:nth-child(5)::before { content: var(--label-5); color: var(--text-muted); font-family: var(--font-sans); font-size: 12.5px; }
+    tbody td:nth-child(6)::before { content: var(--label-6); color: var(--text-muted); font-family: var(--font-sans); font-size: 12.5px; }
+  }
+
+  /* Footer & Error Banner */
+  .banner-err {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--warn);
+    background: var(--warn-soft);
+    color: var(--warn);
+    font-size: 13.5px;
+    margin-bottom: 16px;
+  }
+  .banner-err.show { display: flex; }
+
+  .foot {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  .foot a {
+    color: var(--text-secondary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Forced Colors Mode fallback */
+  @media (forced-colors: active) {
+    .card, .kpi, .btn, .pill-badge, .table-wrapper, .gauge-track {
+      border: 1px solid CanvasText;
+    }
+    .gauge-seg, .mini-bar > span {
+      background: Highlight;
+    }
+    .pulse-dot {
+      background: Highlight;
+    }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>VPN 流量监督</h1>
-  <p class="sub" id="subtitle">正在读取数据…</p>
-
-  <div class="card">
-    <div class="total-num"><span id="total">–</span> <small>/ 200 GiB 免费额度</small></div>
-    <div class="bar"><div id="bar" style="width:0%"></div></div>
-    <div class="meta">
-      <span id="used-pct">–</span>
-      <span id="remain">–</span>
-      <span id="days">–</span>
+<main class="shell">
+  <header class="masthead reveal">
+    <div>
+      <div class="eyebrow">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <span>GCP Cloud Monitoring · Standard Tier</span>
+      </div>
+      <h1>Google VPS · 流量观测台</h1>
+      <p class="masthead-sub" id="subtitle">正在连接观测数据源…</p>
     </div>
+    <div class="controls">
+      <span class="pill-badge" id="month-badge">--</span>
+      <button type="button" class="btn" id="refresh-btn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+          <polyline points="21 3 21 9 15 9"/>
+        </svg>
+        <span>刷新数据</span>
+      </button>
+      <button type="button" class="btn" id="theme-toggle">
+        <span class="theme-opt-light">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <span>浅色</span>
+          <span class="sr-only">切换到浅色模式</span>
+        </span>
+        <span class="theme-opt-dark">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <span>深色</span>
+          <span class="sr-only">切换到深色模式</span>
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <div class="banner-err" id="err-banner" role="alert">
+    <span aria-hidden="true">⚠</span>
+    <span id="err-text"></span>
   </div>
 
-  <div class="nodes" id="nodes"></div>
+  <!-- Hero Command Deck -->
+  <section class="deck reveal delay-1" aria-label="月度总览与预测">
+    <div class="card">
+      <div class="card-kicker">
+        <span class="card-title">
+          <span>本月三地总出站流量</span>
+        </span>
+        <span class="status-pill" id="quota-badge">
+          <span aria-hidden="true">●</span>
+          <span>监测中</span>
+        </span>
+      </div>
 
-  <div class="card" style="margin-top:16px">
-    <h3 style="font-size:16px;margin-bottom:8px">历史快照</h3>
-    <table>
-      <thead><tr><th>日期</th><th>台湾</th><th>香港</th><th>新加坡</th><th>合计</th></tr></thead>
-      <tbody id="history"><tr><td colspan="5">暂无数据</td></tr></tbody>
-    </table>
-  </div>
+      <div class="hero-value">
+        <span class="hero-num" id="total">–</span>
+        <span class="hero-cap" id="quota-cap">/ 200 GiB 单区基准</span>
+      </div>
 
-  <p class="foot" id="foot"></p>
-</div>
+      <div class="gauge-wrap">
+        <div class="gauge-track" role="img" aria-label="三地流量占比进度条">
+          <div class="gauge-seg tw" id="seg-tw" style="width:0%"></div>
+          <div class="gauge-seg hk" id="seg-hk" style="width:0%"></div>
+          <div class="gauge-seg sg" id="seg-sg" style="width:0%"></div>
+        </div>
+        <div class="gauge-ticks" id="gauge-ticks">
+          <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+        </div>
+      </div>
+
+      <div class="legend-row">
+        <div class="legend-items" id="legend-items">
+          <span class="legend-item"><i class="swatch" style="background:var(--tw)"></i>台湾 <strong class="mono" id="leg-tw">0.00</strong></span>
+          <span class="legend-item"><i class="swatch" style="background:var(--hk)"></i>香港 <strong class="mono" id="leg-hk">0.00</strong></span>
+          <span class="legend-item"><i class="swatch" style="background:var(--sg)"></i>新加坡 <strong class="mono" id="leg-sg">0.00</strong></span>
+        </div>
+        <span class="mono" id="remain-text">剩余 – GiB</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-kicker">
+        <span class="card-title">关键速率与周期指标</span>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <span class="kpi-label">本月周期进度</span>
+          <span class="kpi-val" id="kpi-days">–</span>
+          <div class="mini-bar"><span id="kpi-days-bar" style="width:0%"></span></div>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">日均出站速率</span>
+          <span class="kpi-val" id="kpi-daily">–</span>
+          <span class="kpi-sub">按本月已过天数均摊</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">月末预计消耗</span>
+          <span class="kpi-val" id="kpi-proj">–</span>
+          <span class="kpi-sub" id="kpi-proj-note">–</span>
+        </div>
+        <div class="kpi">
+          <span class="kpi-label">三地独立免费池</span>
+          <span class="kpi-val" id="kpi-pool">600 GiB</span>
+          <span class="kpi-sub" id="kpi-pool-sub">每区 200 GiB · Standard</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Trend Chart -->
+  <section class="card chart-card reveal delay-2" aria-label="流量变化趋势图">
+    <div class="chart-head">
+      <div class="card-title">
+        <span>流量变化曲线</span>
+        <span class="zone-code" id="chart-count"></span>
+      </div>
+      <div class="seg-group" role="group" aria-label="图表视图模式">
+        <button type="button" class="seg-btn" data-mode="cumulative" aria-pressed="true">累计趋势</button>
+        <button type="button" class="seg-btn" data-mode="delta" aria-pressed="false">时段增量</button>
+      </div>
+    </div>
+    <div class="chart-stage">
+      <svg class="chart-svg" id="trend-svg" viewBox="0 0 840 230" role="img" aria-labelledby="chart-title-svg">
+        <title id="chart-title-svg">GCP VPN 月度累计与时段流量折线图</title>
+      </svg>
+    </div>
+    <div class="chart-readout" id="chart-readout">
+      <span>将指针悬停或点按曲线上的节点查看具体快照读数</span>
+    </div>
+  </section>
+
+  <!-- Three Node Cards -->
+  <section class="nodes reveal delay-3" id="nodes" aria-label="各区域节点明细"></section>
+
+  <!-- Snapshot Ledger -->
+  <section class="card reveal delay-4" aria-label="历史快照台账">
+    <div class="ledger-head">
+      <h2 id="history-heading">历史快照台账</h2>
+      <span class="zone-code" id="ledger-count">共 0 条记录</span>
+    </div>
+    <div tabindex="0" role="region" aria-labelledby="history-heading" class="table-wrapper">
+      <table>
+        <caption>GCP 三地节点历史流量快照明细</caption>
+        <thead>
+          <tr>
+            <th scope="col">采样时间</th>
+            <th scope="col">台湾 (GiB)</th>
+            <th scope="col">香港 (GiB)</th>
+            <th scope="col">新加坡 (GiB)</th>
+            <th scope="col">较前次增量</th>
+            <th scope="col">合计 (GiB)</th>
+          </tr>
+        </thead>
+        <tbody id="history">
+          <tr><td colspan="6" style="text-align:center">正在读取快照数据…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>官方数据源：GCP Cloud Monitoring <code class="mono">sent_bytes_count</code> · 每 10 分钟同步</span>
+    <span id="foot-updated">最后更新：–</span>
+    <a href="https://github.com/morangse/google-vps-traffic" target="_blank" rel="noopener noreferrer">GitHub 仓库</a>
+  </footer>
+</main>
+
 <script>
 const NODES = [
-  { key: 'taiwan', name: '台湾', zone: 'asia-east1-b', main: true },
-  { key: 'hongkong', name: '香港', zone: 'asia-east2-b', main: false },
-  { key: 'singapore', name: '新加坡', zone: 'asia-southeast1-b', main: false },
+  { key: 'taiwan', name: '台湾', zone: 'asia-east1-b', main: true, colorVar: '--tw' },
+  { key: 'hongkong', name: '香港', zone: 'asia-east2-b', main: false, colorVar: '--hk' },
+  { key: 'singapore', name: '新加坡', zone: 'asia-southeast1-b', main: false, colorVar: '--sg' },
 ];
-fetch('./data/traffic.json')
-  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-  .then(data => {
-    const free = data.freeTierGiB || 200;
-    const snaps = (data.snapshots || []).slice().sort((a, b) => a.date < b.date ? -1 : 1);
-    const latest = snaps[snaps.length - 1];
-    if (!latest) { document.getElementById('subtitle').textContent = '本月还没有读数'; return; }
-    const total = NODES.reduce((s, n) => s + (latest[n.key] || 0), 0);
-    document.getElementById('subtitle').textContent = data.month + ' · 三台合计对 200 GiB 免费额度';
-    document.getElementById('total').textContent = total.toFixed(2) + ' GiB';
-    document.getElementById('bar').style.width = Math.min(100, total / free * 100) + '%';
-    document.getElementById('used-pct').textContent = '已用 ' + (total / free * 100).toFixed(1) + '%';
-    document.getElementById('remain').textContent = '剩余 ' + Math.max(0, free - total).toFixed(2) + ' GiB';
-    const now = new Date();
-    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-    document.getElementById('days').textContent = '本月已过 ' + now.getDate() + ' / ' + daysInMonth + ' 天';
-    document.getElementById('nodes').innerHTML = NODES.map(n => {
-      const v = latest[n.key] || 0;
-      const share = total > 0 ? (v / total * 100).toFixed(1) + '%' : '–';
-      return '<div class="node"><span class="tag ' + (n.main ? 'main' : 'standby') + '">' + (n.main ? '主力 · 运行中' : '冷备 · 已停止') + '</span>'
-        + '<h3>' + n.name + ' <span style="font-weight:400;color:#888;font-size:13px">' + n.zone + '</span></h3>'
-        + '<div class="num">' + v.toFixed(2) + ' GiB</div>'
-        + '<div class="share">占合计 ' + share + '</div></div>';
-    }).join('');
-    document.getElementById('history').innerHTML = snaps.slice(-48).reverse().map(s => {
-      const t = NODES.reduce((sum, n) => sum + (s[n.key] || 0), 0);
-      return '<tr><td>' + s.date + ' ' + (s.time || '') + '</td><td>' + (s.taiwan || 0).toFixed(2) + '</td><td>' + (s.hongkong || 0).toFixed(2) + '</td><td>' + (s.singapore || 0).toFixed(2) + '</td><td>' + t.toFixed(2) + '</td></tr>';
-    }).join('');
-    document.getElementById('foot').textContent = '数据来源：GCP Cloud Monitoring compute.googleapis.com/instance/network/sent_bytes_count（官方口径）· 自动更新 · 最后更新 ' + (data.updatedAt || latest.date);
-  })
-  .catch(e => {
-    document.getElementById('subtitle').innerHTML = '<span class="err">数据读取失败：' + e.message + '</span>';
+
+const metaScheme = document.querySelector('meta[name="color-scheme"]');
+const mqlDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+function getEffectiveScheme() {
+  const cur = metaScheme.content;
+  if (cur === 'dark' || cur === 'light') return cur;
+  return mqlDark.matches ? 'dark' : 'light';
+}
+
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  const current = getEffectiveScheme();
+  const target = current === 'dark' ? 'light' : 'dark';
+  const systemPref = mqlDark.matches ? 'dark' : 'light';
+  try {
+    if (target === systemPref) {
+      localStorage.removeItem('color-scheme');
+      metaScheme.content = 'light dark';
+    } else {
+      localStorage.setItem('color-scheme', target);
+      metaScheme.content = target;
+    }
+  } catch {
+    metaScheme.content = target === systemPref ? 'light dark' : target;
+  }
+});
+
+window.addEventListener('storage', (ev) => {
+  if (ev.key === 'color-scheme') {
+    metaScheme.content = ev.newValue ?? 'light dark';
+  }
+});
+
+let cachedData = null;
+let chartMode = 'cumulative';
+
+document.querySelectorAll('.seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    chartMode = btn.dataset.mode;
+    document.querySelectorAll('.seg-btn').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    if (cachedData) renderChart(cachedData);
   });
+});
+
+function formatRelative(isoStr) {
+  if (!isoStr) return '–';
+  const ts = Date.parse(isoStr);
+  if (Number.isNaN(ts)) return isoStr;
+  const diffMin = Math.max(0, Math.round((Date.now() - ts) / 60000));
+  if (diffMin < 1) return '刚刚';
+  if (diffMin < 60) return `${diffMin} 分钟前`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr} 小时前`;
+  return `${Math.floor(diffHr / 24)} 天前`;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+function computeSeries(snaps) {
+  return snaps.map((s, idx) => {
+    const tw = Number(s.taiwan || 0);
+    const hk = Number(s.hongkong || 0);
+    const sg = Number(s.singapore || 0);
+    const total = tw + hk + sg;
+    const prev = idx > 0 ? snaps[idx - 1] : null;
+    const prevTotal = prev ? Number(prev.taiwan || 0) + Number(prev.hongkong || 0) + Number(prev.singapore || 0) : total;
+    const delta = idx === 0 ? 0 : Math.max(0, total - prevTotal);
+    const label = s.time ? `${s.date.slice(5)} ${s.time}` : s.date.slice(5);
+    return {
+      date: s.date,
+      time: s.time || '',
+      label,
+      tw, hk, sg, total, delta,
+      dTw: idx === 0 ? 0 : Math.max(0, tw - Number(prev.taiwan || 0)),
+      dHk: idx === 0 ? 0 : Math.max(0, hk - Number(prev.hongkong || 0)),
+      dSg: idx === 0 ? 0 : Math.max(0, sg - Number(prev.singapore || 0)),
+    };
+  });
+}
+
+function renderChart(series) {
+  const svg = document.getElementById('trend-svg');
+  const readout = document.getElementById('chart-readout');
+  document.getElementById('chart-count').textContent = `${series.length} 个采样点`;
+
+  if (!series.length) {
+    svg.innerHTML = `<text x="420" y="115" text-anchor="middle" fill="var(--text-muted)" font-size="13">暂无可绘制的快照数据</text>`;
+    return;
+  }
+
+  const W = 840, H = 230;
+  const pad = { top: 18, right: 20, bottom: 32, left: 54 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const vals = series.map(p => chartMode === 'cumulative' ? p.total : p.delta);
+  const rawMax = Math.max(...vals, 0.1);
+  const yMax = rawMax <= 1 ? Math.ceil(rawMax * 10) / 10 : Math.ceil(rawMax * 1.18 * 10) / 10;
+
+  const xAt = (i) => series.length === 1
+    ? pad.left + plotW / 2
+    : pad.left + (i / (series.length - 1)) * plotW;
+  const yAt = (v) => pad.top + plotH - (v / yMax) * plotH;
+
+  let gridHtml = '';
+  for (let i = 0; i <= 4; i++) {
+    const ratio = i / 4;
+    const y = pad.top + plotH - ratio * plotH;
+    const tickVal = (yMax * ratio).toFixed(yMax < 2 ? 2 : 1);
+    gridHtml += `<line x1="${pad.left}" y1="${y}" x2="${W - pad.right}" y2="${y}" stroke="var(--border)" stroke-dasharray="${i === 0 ? '' : '3 4'}" />`;
+    gridHtml += `<text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="11">${tickVal}</text>`;
+  }
+
+  const xLabelIndices = series.length <= 4
+    ? series.map((_, i) => i)
+    : [0, Math.floor((series.length - 1) / 3), Math.floor(((series.length - 1) * 2) / 3), series.length - 1];
+  const uniqueIdx = [...new Set(xLabelIndices)];
+  let xLabelsHtml = uniqueIdx.map(i =>
+    `<text x="${xAt(i)}" y="${H - 8}" text-anchor="middle" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="11">${escapeHtml(series[i].label)}</text>`
+  ).join('');
+
+  let dataLayer = '';
+  if (chartMode === 'cumulative') {
+    const pts = series.map((p, i) => `${xAt(i).toFixed(1)},${yAt(p.total).toFixed(1)}`);
+    const linePath = `M ${pts.join(' L ')}`;
+    const areaPath = series.length > 1
+      ? `${linePath} L ${xAt(series.length - 1).toFixed(1)},${(pad.top + plotH).toFixed(1)} L ${xAt(0).toFixed(1)},${(pad.top + plotH).toFixed(1)} Z`
+      : '';
+    dataLayer = `
+      <defs>
+        <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="var(--tw)" stop-opacity="0.28"/>
+          <stop offset="100%" stop-color="var(--tw)" stop-opacity="0.01"/>
+        </linearGradient>
+      </defs>
+      ${areaPath ? `<path d="${areaPath}" fill="url(#areaGrad)" />` : ''}
+      ${series.length > 1 ? `<path d="${linePath}" fill="none" stroke="var(--tw)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />` : ''}
+    `;
+  } else {
+    const barW = Math.max(8, Math.min(34, (plotW / Math.max(series.length, 1)) * 0.56));
+    dataLayer = series.map((p, i) => {
+      const x = xAt(i) - barW / 2;
+      const y = yAt(p.delta);
+      const h = Math.max(2, pad.top + plotH - y);
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="var(--sg)" opacity="0.85" />`;
+    }).join('');
+  }
+
+  const dotsHtml = series.map((p, i) => {
+    const v = chartMode === 'cumulative' ? p.total : p.delta;
+    const cx = xAt(i).toFixed(1);
+    const cy = yAt(v).toFixed(1);
+    const strokeCol = chartMode === 'cumulative' ? 'var(--tw)' : 'var(--sg)';
+    return `
+      <circle cx="${cx}" cy="${cy}" r="3.5" fill="var(--bg-surface)" stroke="${strokeCol}" stroke-width="2" />
+      <circle class="hit-pt" data-idx="${i}" cx="${cx}" cy="${cy}" r="16" fill="transparent" tabindex="0" style="cursor:pointer" aria-label="${escapeHtml(p.label)} ${v.toFixed(2)} GiB" />
+    `;
+  }).join('');
+
+  svg.innerHTML = `
+    ${gridHtml}
+    ${xLabelsHtml}
+    <line id="crosshair" x1="0" y1="${pad.top}" x2="0" y2="${pad.top + plotH}" stroke="var(--text-muted)" stroke-dasharray="3 3" opacity="0" />
+    ${dataLayer}
+    ${dotsHtml}
+  `;
+
+  function showPoint(idx) {
+    const p = series[idx];
+    if (!p) return;
+    const ch = svg.querySelector('#crosshair');
+    if (ch) {
+      ch.setAttribute('x1', xAt(idx).toFixed(1));
+      ch.setAttribute('x2', xAt(idx).toFixed(1));
+      ch.setAttribute('opacity', '0.75');
+    }
+    const modeLabel = chartMode === 'cumulative'
+      ? `累计 <strong class="mono">${p.total.toFixed(2)} GiB</strong>`
+      : `本时段增量 <strong class="mono">+${p.delta.toFixed(2)} GiB</strong>`;
+    readout.innerHTML = `
+      <span><strong class="mono">${escapeHtml(p.date)} ${escapeHtml(p.time)}</strong> · ${modeLabel}</span>
+      <span class="mono">台湾 ${p.tw.toFixed(2)} · 香港 ${p.hk.toFixed(2)} · 新加坡 ${p.sg.toFixed(2)} GiB</span>
+    `;
+  }
+
+  showPoint(series.length - 1);
+  svg.querySelectorAll('.hit-pt').forEach(el => {
+    const idx = Number(el.dataset.idx);
+    el.addEventListener('mouseenter', () => showPoint(idx));
+    el.addEventListener('focus', () => showPoint(idx));
+    el.addEventListener('click', () => showPoint(idx));
+  });
+}
+
+function renderDashboard(data) {
+  const errBanner = document.getElementById('err-banner');
+  errBanner.classList.remove('show');
+
+  const free = Number(data.freeTierGiB || 200);
+  const snaps = (data.snapshots || []).slice().sort((a, b) => {
+    const ka = `${a.date || ''} ${a.time || ''}`;
+    const kb = `${b.date || ''} ${b.time || ''}`;
+    return ka < kb ? -1 : ka > kb ? 1 : 0;
+  });
+
+  document.getElementById('month-badge').textContent = data.month || '--';
+  document.getElementById('kpi-pool').textContent = `${free * NODES.length} GiB`;
+  document.getElementById('kpi-pool-sub').textContent = `每区 ${free} GiB · Standard Tier`;
+  document.getElementById('quota-cap').textContent = `/ ${free} GiB 单区基准`;
+
+  if (!snaps.length) {
+    document.getElementById('subtitle').textContent = `${data.month || '本月'} 尚无采样快照，等待后台自动采集…`;
+    cachedData = [];
+    renderChart([]);
+    return;
+  }
+
+  const series = computeSeries(snaps);
+  cachedData = series;
+  const latest = series[series.length - 1];
+  const total = latest.total;
+  const pct = (total / free) * 100;
+  const remain = Math.max(0, free - total);
+
+  document.getElementById('subtitle').textContent = `${data.month} 月周期 · 已采集 ${series.length} 次快照 · 官方出站计量`;
+  document.getElementById('total').textContent = `${total.toFixed(2)} GiB`;
+  document.getElementById('remain-text').textContent = `单区基准余量 ${remain.toFixed(2)} GiB (${Math.max(0, 100 - pct).toFixed(1)}%)`;
+
+  const badge = document.getElementById('quota-badge');
+  if (pct >= 85) {
+    badge.className = 'status-pill high';
+    badge.innerHTML = '<span aria-hidden="true">▲</span><span>接近单区上限</span>';
+  } else if (pct >= 50) {
+    badge.className = 'status-pill mid';
+    badge.innerHTML = '<span aria-hidden="true">◆</span><span>已过半程</span>';
+  } else {
+    badge.className = 'status-pill';
+    badge.innerHTML = '<span aria-hidden="true">●</span><span>余量充足</span>';
+  }
+
+  const scale = total > free ? total : free;
+  document.getElementById('seg-tw').style.width = `${Math.min(100, (latest.tw / scale) * 100).toFixed(2)}%`;
+  document.getElementById('seg-hk').style.width = `${Math.min(100, (latest.hk / scale) * 100).toFixed(2)}%`;
+  document.getElementById('seg-sg').style.width = `${Math.min(100, (latest.sg / scale) * 100).toFixed(2)}%`;
+
+  document.getElementById('leg-tw').textContent = `${latest.tw.toFixed(2)} GiB`;
+  document.getElementById('leg-hk').textContent = `${latest.hk.toFixed(2)} GiB`;
+  document.getElementById('leg-sg').textContent = `${latest.sg.toFixed(2)} GiB`;
+
+  // Time & projection KPIs
+  const now = new Date();
+  const [yStr, mStr] = (data.month || '').split('-');
+  const year = Number(yStr) || now.getFullYear();
+  const monthIdx = (Number(mStr) || (now.getMonth() + 1)) - 1;
+  const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+  const elapsedDays = (year === now.getFullYear() && monthIdx === now.getMonth()) ? now.getDate() : daysInMonth;
+  const dailyRate = total / Math.max(1, elapsedDays);
+  const projected = dailyRate * daysInMonth;
+
+  document.getElementById('kpi-days').textContent = `${elapsedDays} / ${daysInMonth} 天`;
+  document.getElementById('kpi-days-bar').style.width = `${((elapsedDays / daysInMonth) * 100).toFixed(1)}%`;
+  document.getElementById('kpi-daily').textContent = `${dailyRate.toFixed(2)} GiB/天`;
+  document.getElementById('kpi-proj').textContent = `${projected.toFixed(1)} GiB`;
+  document.getElementById('kpi-proj-note').textContent = projected <= free
+    ? `在单区 ${free} GiB 免费线内`
+    : `预计超出单区线 ${(projected - free).toFixed(1)} GiB，可切备机`;
+
+  // Trend chart
+  renderChart(series);
+
+  // Node cards
+  document.getElementById('nodes').innerHTML = NODES.map(n => {
+    const val = latest[n.key === 'taiwan' ? 'tw' : n.key === 'hongkong' ? 'hk' : 'sg'];
+    const dVal = latest[n.key === 'taiwan' ? 'dTw' : n.key === 'hongkong' ? 'dHk' : 'dSg'];
+    const share = total > 0 ? `${((val / total) * 100).toFixed(1)}%` : '0.0%';
+    const nodePct = Math.min(100, (val / free) * 100).toFixed(1);
+    return `
+      <article class="card node-card" style="--node-accent:var(${n.colorVar})">
+        <div class="node-top">
+          <div class="node-title">
+            <h3>${escapeHtml(n.name)}</h3>
+            <span class="zone-code">${escapeHtml(n.zone)}</span>
+          </div>
+          <span class="node-state ${n.main ? 'main' : 'standby'}">
+            <span aria-hidden="true">${n.main ? '●' : '○'}</span>
+            <span>${n.main ? '主力 · 运行中' : '冷备 · 已停止'}</span>
+          </span>
+        </div>
+        <div class="node-val-row">
+          <span class="node-num">${val.toFixed(2)} <small style="font-size:14px;font-weight:500;color:var(--text-muted)">GiB</small></span>
+          <span class="delta-chip">${series.length > 1 ? `+${dVal.toFixed(2)} 较上次` : '首次采样'}</span>
+        </div>
+        <div class="mini-bar"><span style="width:${nodePct}%;background:var(${n.colorVar})"></span></div>
+        <div class="node-meta">
+          <span>占总消耗 ${share}</span>
+          <span class="mono">${nodePct}% / ${free} GiB</span>
+        </div>
+      </article>
+    `;
+  }).join('');
+
+  // History ledger (latest 48 snapshots, newest first)
+  const recent = series.slice(-48).reverse();
+  document.getElementById('ledger-count').textContent = `显示最近 ${recent.length} 条 / 共 ${series.length} 条`;
+  document.getElementById('history').innerHTML = recent.map(s => `
+    <tr>
+      <th scope="row">${escapeHtml(s.date)} ${escapeHtml(s.time)}</th>
+      <td>${s.tw.toFixed(2)}</td>
+      <td>${s.hk.toFixed(2)}</td>
+      <td>${s.sg.toFixed(2)}</td>
+      <td>+${s.delta.toFixed(2)}</td>
+      <td class="col-total">${s.total.toFixed(2)}</td>
+    </tr>
+  `).join('');
+
+  const updatedRaw = data.updatedAt || `${latest.date} ${latest.time}`;
+  document.getElementById('foot-updated').textContent = `最后更新：${updatedRaw.replace('T', ' ').replace('+08:00', ' CST')}（${formatRelative(data.updatedAt)}）`;
+}
+
+async function loadData(bustCache = false) {
+  const btn = document.getElementById('refresh-btn');
+  btn.classList.add('spinning');
+  try {
+    const url = bustCache ? `./data/traffic.json?t=${Date.now()}` : './data/traffic.json';
+    const r = await fetch(url, { cache: bustCache ? 'no-store' : 'default' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    renderDashboard(data);
+  } catch (e) {
+    document.getElementById('err-text').textContent = `数据读取失败：${e.message}`;
+    document.getElementById('err-banner').classList.add('show');
+    document.getElementById('subtitle').textContent = '观测数据源暂时不可用';
+  } finally {
+    btn.classList.remove('spinning');
+  }
+}
+
+document.getElementById('refresh-btn').addEventListener('click', () => loadData(true));
+loadData(false);
 </script>
 </body>
 </html>
