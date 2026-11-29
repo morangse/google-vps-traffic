@@ -59,7 +59,11 @@ def main():
     if run(["git", "diff", "--cached", "--quiet"]).returncode == 0:
         print("no change")
         return
-    run(["git", "commit", "-m", f"traffic: {today} {hhmm}"])
+    commit = run(["git", "commit", "-m", f"traffic: {today} {hhmm}"])
+    if commit.returncode != 0:
+        print(commit.stdout, file=sys.stderr)
+        print(commit.stderr, file=sys.stderr)
+        sys.exit(1)
     push = run(["git", "push"])
     if push.returncode != 0:
         print(push.stdout, file=sys.stderr)
