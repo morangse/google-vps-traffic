@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VPN 流量监督</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: #f4f6f8; color: #1a1a1a; line-height: 1.5; }
+  @media (prefers-color-scheme: dark) { body { background: #121417; color: #e8e8e8; } }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 28px 18px 40px; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  .sub { color: #666; font-size: 14px; margin-bottom: 22px; }
+  @media (prefers-color-scheme: dark) { .sub { color: #999; } }
+  .card { background: #fff; border: 1px solid #e3e6ea; border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+  @media (prefers-color-scheme: dark) { .card { background: #1c1f24; border-color: #2c3036; } }
+  .total-num { font-size: 40px; font-weight: 700; }
+  .total-num small { font-size: 16px; color: #666; font-weight: 400; }
+  .bar { height: 12px; background: #e8ebee; border-radius: 99px; overflow: hidden; margin: 12px 0 8px; }
+  @media (prefers-color-scheme: dark) { .bar { background: #2c3036; } }
+  .bar > div { height: 100%; background: #2f81f7; border-radius: 99px; transition: width .4s; }
+  .meta { display: flex; justify-content: space-between; font-size: 14px; color: #555; flex-wrap: wrap; gap: 4px 12px; }
+  @media (prefers-color-scheme: dark) { .meta { color: #aaa; } }
+  .nodes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 560px) { .nodes { grid-template-columns: 1fr; } }
+  .node { background: #fff; border: 1px solid #e3e6ea; border-radius: 14px; padding: 16px; }
+  @media (prefers-color-scheme: dark) { .node { background: #1c1f24; border-color: #2c3036; } }
+  .node h3 { font-size: 16px; margin-bottom: 2px; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; margin-bottom: 8px; }
+  .tag.main { background: #ddf4ff; color: #0969da; }
+  .tag.standby { background: #f0f0f0; color: #666; }
+  @media (prefers-color-scheme: dark) { .tag.main { background: #12283d; color: #79c0ff; } .tag.standby { background: #2c3036; color: #aaa; } }
+  .node .num { font-size: 26px; font-weight: 700; }
+  .node .share { font-size: 13px; color: #666; }
+  @media (prefers-color-scheme: dark) { .node .share { color: #999; } }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 8px 6px; text-align: right; border-bottom: 1px solid #eceff1; }
+  @media (prefers-color-scheme: dark) { th, td { border-color: #2c3036; } }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: #666; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { th { color: #999; } }
+  .foot { font-size: 13px; color: #888; margin-top: 8px; }
+  .err { color: #c00; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>VPN 流量监督</h1>
+  <p class="sub" id="subtitle">正在读取数据…</p>
+
+  <div class="card">
+    <div class="total-num"><span id="total">–</span> <small>/ 200 GiB 免费额度</small></div>
+    <div class="bar"><div id="bar" style="width:0%"></div></div>
+    <div class="meta">
+      <span id="used-pct">–</span>
+      <span id="remain">–</span>
+      <span id="days">–</span>
+    </div>
+  </div>
+
+  <div class="nodes" id="nodes"></div>
+
+  <div class="card" style="margin-top:16px">
+    <h3 style="font-size:16px;margin-bottom:8px">历史快照</h3>
+    <table>
+      <thead><tr><th>日期</th><th>台湾</th><th>香港</th><th>新加坡</th><th>合计</th></tr></thead>
+      <tbody id="history"><tr><td colspan="5">暂无数据</td></tr></tbody>
+    </table>
+  </div>
+
+  <p class="foot" id="foot"></p>
+</div>
+<script>
+const NODES = [
+  { key: 'taiwan', name: '台湾', zone: 'asia-east1-b', main: true },
+  { key: 'hongkong', name: '香港', zone: 'asia-east2-b', main: false },
+  { key: 'singapore', name: '新加坡', zone: 'asia-southeast1-b', main: false },
+];
+fetch('./data/traffic.json')
+  .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+  .then(data => {
+    const free = data.freeTierGiB || 200;
+    const snaps = (data.snapshots || []).slice().sort((a, b) => a.date < b.date ? -1 : 1);
+    const latest = snaps[snaps.length - 1];
+    if (!latest) { document.getElementById('subtitle').textContent = '本月还没有读数'; return; }
+    const total = NODES.reduce((s, n) => s + (latest[n.key] || 0), 0);
+    document.getElementById('subtitle').textContent = data.month + ' · 三台合计对 200 GiB 免费额度';
+    document.getElementById('total').textContent = total.toFixed(2) + ' GiB';
+    document.getElementById('bar').style.width = Math.min(100, total / free * 100) + '%';
+    document.getElementById('used-pct').textContent = '已用 ' + (total / free * 100).toFixed(1) + '%';
+    document.getElementById('remain').textContent = '剩余 ' + Math.max(0, free - total).toFixed(2) + ' GiB';
+    const now = new Date();
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    document.getElementById('days').textContent = '本月已过 ' + now.getDate() + ' / ' + daysInMonth + ' 天';
+    document.getElementById('nodes').innerHTML = NODES.map(n => {
+      const v = latest[n.key] || 0;
+      const share = total > 0 ? (v / total * 100).toFixed(1) + '%' : '–';
+      return '<div class="node"><span class="tag ' + (n.main ? 'main' : 'standby') + '">' + (n.main ? '主力 · 运行中' : '冷备 · 已停止') + '</span>'
+        + '<h3>' + n.name + ' <span style="font-weight:400;color:#888;font-size:13px">' + n.zone + '</span></h3>'
+        + '<div class="num">' + v.toFixed(2) + ' GiB</div>'
+        + '<div class="share">占合计 ' + share + '</div></div>';
+    }).join('');
+    document.getElementById('history').innerHTML = snaps.slice(-48).reverse().map(s => {
+      const t = NODES.reduce((sum, n) => sum + (s[n.key] || 0), 0);
+      return '<tr><td>' + s.date + ' ' + (s.time || '') + '</td><td>' + (s.taiwan || 0).toFixed(2) + '</td><td>' + (s.hongkong || 0).toFixed(2) + '</td><td>' + (s.singapore || 0).toFixed(2) + '</td><td>' + t.toFixed(2) + '</td></tr>';
+    }).join('');
+    document.getElementById('foot').textContent = '数据来源：GCP Cloud Monitoring compute.googleapis.com/instance/network/sent_bytes_count（官方口径）· 自动更新 · 最后更新 ' + (data.updatedAt || latest.date);
+  })
+  .catch(e => {
+    document.getElementById('subtitle').innerHTML = '<span class="err">数据读取失败：' + e.message + '</span>';
+  });
+</script>
+</body>
+</html>
