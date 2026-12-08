@@ -9570,7 +9570,14 @@
       "taiwan": 20.04,
       "hongkong": 0.0,
       "singapore": 0.0
+    },
+    {
+      "date": "2026-12-09",
+      "time": "07:30",
+      "taiwan": 20.04,
+      "hongkong": 0.0,
+      "singapore": 0.0
     }
   ],
-  "updatedAt": "2026-12-09T07:20:02+08:00"
+  "updatedAt": "2026-12-09T07:30:02+08:00"
 }
