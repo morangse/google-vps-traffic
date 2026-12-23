@@ -24193,7 +24193,14 @@
       "taiwan": 77.43,
       "hongkong": 0.0,
       "singapore": 0.0
+    },
+    {
+      "date": "2026-12-23",
+      "time": "19:40",
+      "taiwan": 77.44,
+      "hongkong": 0.0,
+      "singapore": 0.0
     }
   ],
-  "updatedAt": "2026-12-23T19:30:02+08:00"
+  "updatedAt": "2026-12-23T19:40:02+08:00"
 }
