@@ -24,6 +24,8 @@ try {
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     --radius: 12px;
     --shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 18px -12px rgba(0,0,0,.10);
+    --glass-bg: rgba(255,255,255,.55); --glass-border: rgba(255,255,255,.65);
+    --glass-hi: rgba(255,255,255,.9); --glass-shadow: 0 8px 28px -12px rgba(30,40,60,.22);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -34,6 +36,8 @@ try {
       --tw: #2ee59d; --hk: #f5a623; --sg: #38bdf8; --warn: #ff5c5c;
       --tw-soft: rgba(46,229,157,.14); --hk-soft: rgba(245,166,35,.14);
       --warn-soft: rgba(255,92,92,.15);
+      --glass-bg: rgba(23,29,38,.52); --glass-border: rgba(255,255,255,.14);
+      --glass-hi: rgba(255,255,255,.20); --glass-shadow: 0 10px 30px -12px rgba(0,0,0,.65);
     }
   }
   :root[data-theme="dark"] {
@@ -44,11 +48,18 @@ try {
     --tw: #2ee59d; --hk: #f5a623; --sg: #38bdf8; --warn: #ff5c5c;
     --tw-soft: rgba(46,229,157,.14); --hk-soft: rgba(245,166,35,.14);
     --warn-soft: rgba(255,92,92,.15);
+    --glass-bg: rgba(23,29,38,.52); --glass-border: rgba(255,255,255,.14);
+    --glass-hi: rgba(255,255,255,.20); --glass-shadow: 0 10px 30px -12px rgba(0,0,0,.65);
   }
   *, *::before, *::after { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
-    font-family: var(--font-sans); background: var(--bg); color: var(--text);
+    font-family: var(--font-sans); color: var(--text);
+    background:
+      radial-gradient(560px 320px at 12% -60px, var(--tw-soft), transparent 70%),
+      radial-gradient(520px 300px at 88% -40px, var(--hk-soft), transparent 70%),
+      var(--bg);
+    background-attachment: fixed;
     line-height: 1.45; min-height: 100dvh; -webkit-font-smoothing: antialiased;
     font-size: 14px;
   }
@@ -85,6 +96,34 @@ try {
     font-size: 12.5px; cursor: pointer;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E");
     background-repeat: no-repeat; background-position: right 9px center;
+  }
+
+
+  /* Liquid glass (header, hero card, month pills only — perf on low-end Android) */
+  .glass {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(18px) saturate(1.7);
+    backdrop-filter: blur(18px) saturate(1.7);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass { background: var(--surface); }
+  }
+  .masthead {
+    position: sticky; top: 10px; z-index: 20;
+    padding: 10px 14px; border-radius: 16px; border-bottom: 1px solid var(--glass-border);
+  }
+  .month-nav button, .month-nav select, .controls .btn {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(12px) saturate(1.6);
+    backdrop-filter: blur(12px) saturate(1.6);
+    border-color: var(--glass-border);
+    box-shadow: inset 0 1px 0 var(--glass-hi);
+  }
+  number-flow { font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) {
+    .gauge-seg, .btn.spinning svg { transition: none; animation: none; }
   }
 
   .banner-err {
@@ -220,7 +259,7 @@ try {
 </head>
 <body>
 <main class="shell">
-  <header class="masthead">
+  <header class="masthead glass">
     <div class="title-row">
       <span class="pulse-dot" aria-hidden="true"></span>
       <h1>Google VPS · 流量观测台</h1>
@@ -248,13 +287,13 @@ try {
   <div class="banner-warn" id="warn-banner" role="status"></div>
 
   <section class="deck" aria-label="月度总览与预测">
-    <div class="card">
+    <div class="card glass">
       <div class="kicker">
         <span class="card-title" id="hero-title">本月三地总出站流量</span>
         <span class="status-pill" id="quota-badge"><span aria-hidden="true">●</span><span>监测中</span></span>
       </div>
       <div class="hero-value">
-        <span class="hero-num" id="total">–</span>
+        <span class="hero-num"><number-flow id="total-flow">–</number-flow> <span style="font-size:17px;font-weight:600;color:var(--muted)">GiB</span></span>
         <span class="hero-cap" id="quota-cap">/ 200 GiB 共享免费池</span>
       </div>
       <div class="gauge-track" role="img" aria-label="三地流量占共享免费池比例">
@@ -283,12 +322,12 @@ try {
         </div>
         <div class="kpi">
           <span class="kpi-label">近 7 日日均</span>
-          <span class="kpi-val" id="kpi-daily">–</span>
+          <span class="kpi-val"><number-flow id="kpi-daily-flow">–</number-flow> <small style="font-size:11px;color:var(--muted)">GiB/天</small></span>
           <span class="kpi-sub" id="kpi-daily-sub">按日峰值增量</span>
         </div>
         <div class="kpi">
           <span class="kpi-label" id="kpi-proj-label">月末预计消耗</span>
-          <span class="kpi-val" id="kpi-proj">–</span>
+          <span class="kpi-val" id="kpi-proj"><number-flow id="kpi-proj-flow">–</number-flow> <small style="font-size:11px;color:var(--muted)">GiB</small></span>
           <span class="kpi-sub" id="kpi-proj-note">–</span>
         </div>
         <div class="kpi">
@@ -375,6 +414,20 @@ let months = [];             // ['2026-11', '2026-12', ...] ascending
 let selectedMonth = null;
 let chartMode = 'cumulative';
 let view = null;             // computed per-month view model
+
+
+function setNum(id, value, digits) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const text = fmt(value, digits);
+  if (typeof el.update === 'function' && customElements.get('number-flow')) {
+    el.format = { minimumFractionDigits: digits, maximumFractionDigits: digits };
+    el.update(Number(value) || 0);
+  } else {
+    el.textContent = text;
+    el.dataset.pending = JSON.stringify({ value: Number(value) || 0, digits });
+  }
+}
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -597,7 +650,7 @@ function renderDashboard() {
   const pct = free > 0 ? (total / free) * 100 : 0;
   const remain = Math.max(0, free - total);
 
-  document.getElementById('total').textContent = `${fmt(total)} GiB`;
+  setNum('total-flow', total, 2);
   document.getElementById('remain-text').textContent =
     total > free
       ? `已超出免费池 ${fmt(total - free)} GiB`
@@ -620,14 +673,14 @@ function renderDashboard() {
   // KPIs
   document.getElementById('kpi-days').textContent = `${v.todayNum} / ${v.dim} 天`;
   document.getElementById('kpi-days-bar').style.width = `${(v.todayNum / v.dim * 100).toFixed(1)}%`;
-  document.getElementById('kpi-daily').textContent = `${fmt(v.rate7)} GiB/天`;
+  setNum('kpi-daily-flow', v.rate7, 2);
   document.getElementById('kpi-daily-sub').textContent =
     v.days.length > 1 ? `全月日均 ${fmt(v.rateAll)} GiB/天` : '数据积累中';
 
   const projEl = document.getElementById('kpi-proj');
   if (v.isCurrent) {
     document.getElementById('kpi-proj-label').textContent = '月末预计消耗';
-    projEl.textContent = `${fmt(v.projected, 1)} GiB`;
+    setNum('kpi-proj-flow', v.projected, 1);
     projEl.classList.toggle('over', v.projected > free);
     document.getElementById('kpi-proj-note').textContent =
       v.projected <= free
@@ -635,7 +688,7 @@ function renderDashboard() {
         : `预计超出 ${(v.projected - free).toFixed(1)} GiB，超出部分按量计费`;
   } else {
     document.getElementById('kpi-proj-label').textContent = '月末实际消耗';
-    projEl.textContent = `${fmt(total, 1)} GiB`;
+    setNum('kpi-proj-flow', total, 1);
     projEl.classList.toggle('over', total > free);
     document.getElementById('kpi-proj-note').textContent =
       total <= free ? `在共享 ${free} GiB 免费线内` : `超出免费线 ${(total - free).toFixed(1)} GiB`;
@@ -763,6 +816,23 @@ async function loadData(bustCache) {
 
 document.getElementById('refresh-btn').addEventListener('click', () => loadData(true));
 loadData(false);
+</script>
+
+<script type="module">
+  // NumberFlow (vanilla Web Component). Failure = plain-text fallback stays.
+  try {
+    await import('https://cdn.jsdelivr.net/npm/number-flow@0.6.2/+esm');
+    document.querySelectorAll('number-flow').forEach(el => {
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce) { el.transformTiming = { duration: 0 }; el.spinTiming = { duration: 0 }; el.opacityTiming = { duration: 0 }; }
+      if (el.dataset.pending) {
+        const { value, digits } = JSON.parse(el.dataset.pending);
+        el.format = { minimumFractionDigits: digits, maximumFractionDigits: digits };
+        el.update(value);
+        delete el.dataset.pending;
+      }
+    });
+  } catch (e) { /* CDN unreachable: textContent fallback already rendered */ }
 </script>
 </body>
 </html>
